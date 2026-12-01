@@ -34,10 +34,10 @@
 		<PackageReference Include="OsuApi.Core" Version="0.1.0" />
 		<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
-		<PackageReference Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1026.0" />
-        <PackageReference Include="ppy.osu.Game.Rulesets.Mania" Version="2026.1026.0" />
-        <PackageReference Include="ppy.osu.Game.Rulesets.Taiko" Version="2026.1026.0" />
-        <PackageReference Include="ppy.osu.Game.Rulesets.Catch" Version="2026.1026.0" />
+		<PackageReference Include="ppy.osu.Game.Rulesets.Osu" Version="2026.1124.0" />
+        <PackageReference Include="ppy.osu.Game.Rulesets.Mania" Version="2026.1124.0" />
+        <PackageReference Include="ppy.osu.Game.Rulesets.Taiko" Version="2026.1124.0" />
+        <PackageReference Include="ppy.osu.Game.Rulesets.Catch" Version="2026.1124.0" />
     </ItemGroup>
 
     <ItemGroup>

@@ -150,7 +150,7 @@ checksum = "cc58d42f8f2308b4b241de147827af84179d0a318de250495c7c5e47cb701cd9"
 [[package]]
 name = "rosu-pp"
 version = "4.0.1"
-source = "git+https://github.com/MaxOhn/rosu-pp?rev=27a67242cad155a2767f5a25a423ca4ec3e3c274#27a67242cad155a2767f5a25a423ca4ec3e3c274"
+source = "git+https://github.com/Shoukox/rosu-pp?rev=92dd68f3489ddc7e350236b9d00b535b91fbf478#92dd68f3489ddc7e350236b9d00b535b91fbf478"
 dependencies = [
  "divan",
  "rosu-map",

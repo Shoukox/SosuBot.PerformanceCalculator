@@ -121,6 +121,8 @@ internal static unsafe partial class RosuNative
         foreach (string root in new[] { baseDirectory, assemblyDirectory })
         {
             yield return Path.Combine(root, "runtimes", rid, "native", fileName);
+            // Where a project reference copies the library: the build keeps the path it has in this project.
+            yield return Path.Combine(root, "Calculators", "Rosu", "runtimes", rid, "native", fileName);
             yield return Path.Combine(root, fileName);
         }
     }

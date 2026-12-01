@@ -1,0 +1,151 @@
+Как обновить rosu-pp в обёртке rosu-pp-native
+==============================================
+
+Что где лежит
+-------------
+
+- Обёртка на Rust: Calculators/Rosu/Native/rosu-pp-native/ (заглавная N).
+  Она экспортирует rosu_calculate / rosu_free_string, C# вызывает их через
+  Calculators/Rosu/Native/RosuNativeApi.cs.
+- rosu-pp подключён из форка https://github.com/Shoukox/rosu-pp (ветка
+  pp-update) по точному коммиту, см. rosu-pp-native/Cargo.toml:
+
+    rosu-pp = { git = "https://github.com/Shoukox/rosu-pp", rev = "<полный sha>", version = "=<версия>" }
+
+- Готовые библиотеки лежат в git (строчная n в native):
+    Calculators/Rosu/runtimes/linux-x64/native/librosu_pp_native.so
+    Calculators/Rosu/runtimes/linux-arm64/native/librosu_pp_native.so
+    Calculators/Rosu/runtimes/win-x64/native/rosu_pp_native.dll
+  Docker-образ бота собирает linux-x64 сам из Cargo.lock (cargo build --locked),
+  остальные две берутся из репозитория. Поэтому после смены версии rosu-pp
+  нужно пересобрать и закоммитить все три.
+- Бот считает pp официальным PPCalculator (пакеты ppy.osu.*), а длинные карты
+  (выше PlayEvaluator.OfficialObjectLimit в SosuBot) — через
+  RosuPerformanceCalculator. Поэтому после каждого обновления pp на osu!
+  форк нужно догнать, иначе pp длинных карт разойдутся с сайтом
+  (docs/adr/0001-long-beatmaps-use-rosu-pp.md в SosuBot).
+- Для игр, заданных accuracy, обёртка включает генератор попаданий OsuTools
+  (src/calculation.rs): попадания раскладываются как в osu-tools simulate,
+  так же, как AccuracyTools официального калькулятора.
+- После обновления прогоните в SosuBot тест PlayEvaluatorTests: он сверяет
+  pp официального калькулятора и rosu-pp на картах всех режимов.
+
+Если что-то пошло не так, вернуть старую версию можно, откатив коммит
+сабмодуля и указатель в основном репозитории.
+
+
+Шаг 1. Обновить сам rosu-pp в форке
+-----------------------------------
+
+Делается в клоне форка, не в SosuBot. Пропустите шаг, если нужный коммит
+уже есть в форке.
+
+    git clone git@github.com:Shoukox/rosu-pp.git
+    cd rosu-pp
+    git remote add upstream https://github.com/MaxOhn/rosu-pp
+    git fetch upstream
+    git switch pp-update
+    git merge upstream/main        (или upstream/next, если нужна ветка next)
+
+Конфликты будут в местах, где форк догонял osu-tools: osu/taiko performance,
+taiko rhythm, генератор OsuTools (src/*/performance/hitresult_generator/
+osu_tools.rs), тесты tests/difficulty.rs и tests/performance.rs.
+Правила тестов и генерации эталонов описаны в AGENTS.md самого rosu-pp.
+
+Проверить. Тесты сравнивают pp с эталонами osu-tools побитово. Эталоны сняты
+на Windows, поэтому на Linux (glibc) последний бит pow/exp может отличаться,
+и там тесты запускают с допуском:
+
+    cargo nextest run                                   (Windows)
+    ROSU_PARITY_REL_TOL=1e-12 cargo nextest run         (Linux)
+
+Вместо nextest подойдёт и обычный cargo test.
+
+Если osu! поменял формулы pp, эталоны нужно снять заново с osu-tools той
+версии, что указана в ppy/osu-queue-score-statistics
+(osu.Server.Queues.ScoreStatisticsProcessor.csproj), скриптами
+scripts/gen_ext_refs.py и scripts/gen_ext_score_refs.py.
+
+Запушить и взять полный sha:
+
+    git push origin pp-update
+    git rev-parse HEAD
+
+
+Шаг 2. Указать новый коммит в обёртке
+-------------------------------------
+
+В Calculators/Rosu/Native/rosu-pp-native/Cargo.toml:
+- rev = полный sha из шага 1;
+- version = "=X.Y.Z" должен совпадать с version в Cargo.toml rosu-pp на этом
+  коммите, иначе cargo не найдёт пакет.
+
+Cargo.lock обновится на шаге 3 (cargo update -p rosu-pp).
+
+
+Шаг 3. Пересобрать библиотеки и проверить
+-----------------------------------------
+
+Нужен только Docker, Rust ставить не надо. Команда собирает все три
+библиотеки и сразу кладёт их в runtimes/. Запускать из PowerShell в корне
+сабмодуля (папка SosuBot.PerformanceCalculator), одной строкой:
+
+    docker run --rm -v "${PWD}:/w" -w /w/Calculators/Rosu/Native/rosu-pp-native -v rosu-cargo:/usr/local/cargo/registry -v rosu-cargo-git:/usr/local/cargo/git -v rosu-target:/target -e CARGO_TARGET_DIR=/target -e CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc rust:1.94.0-bookworm sh -c "set -e; apt-get update -qq; apt-get install -y -qq gcc-mingw-w64-x86-64 gcc-aarch64-linux-gnu >/dev/null; rustup component add rustfmt clippy; rustup target add x86_64-pc-windows-gnu aarch64-unknown-linux-gnu; cargo update -p rosu-pp; cargo fmt --check; cargo clippy --locked --all-targets -- -D warnings; cargo test --locked; cargo build --release --locked; cargo build --release --locked --target aarch64-unknown-linux-gnu; cargo build --release --locked --target x86_64-pc-windows-gnu; cp /target/release/librosu_pp_native.so ../../runtimes/linux-x64/native/; cp /target/aarch64-unknown-linux-gnu/release/librosu_pp_native.so ../../runtimes/linux-arm64/native/; cp /target/x86_64-pc-windows-gnu/release/rosu_pp_native.dll ../../runtimes/win-x64/native/; cargo tree --locked -i rosu-pp | head -1"
+
+Что она делает: обновляет Cargo.lock до коммита из Cargo.toml, прогоняет
+те же проверки, что CI (fmt, clippy -D warnings, тесты обёртки), собирает
+linux-x64, linux-arm64 и win-x64 и копирует их в runtimes/. Последняя строка
+вывода показывает, из какого коммита собран rosu-pp, например:
+
+    rosu-pp v4.0.1 (https://github.com/Shoukox/rosu-pp?rev=92dd68f...#92dd68f3)
+
+Тома rosu-cargo, rosu-cargo-git и rosu-target только кешируют скачанные
+крейты и сборку, их можно удалить в любой момент.
+
+Почему так:
+- версия Rust 1.94.0 взята из rust-toolchain.toml обёртки;
+- Linux-библиотеки собираются на Debian Bookworm (glibc 2.36), как и в
+  Dockerfile бота, поэтому подходят для продового образа;
+- win-x64 собирается через mingw (x86_64-pc-windows-gnu) и зависит только от
+  системных DLL Windows. CI (.github/workflows/rosu-pp-native.yml) собирает
+  тот же DLL через MSVC и выкладывает его артефактом, его тоже можно взять.
+
+Если cargo clippy или cargo test упали из-за изменений API rosu-pp, правьте
+src/ обёртки (lib.rs и соседние файлы) и запускайте команду заново.
+
+Проверить, что библиотеки собраны из нужного коммита (Git Bash):
+
+    grep -a -o "checkouts/rosu-pp-[0-9a-f]*/[0-9a-f]*" Calculators/Rosu/runtimes/*/native/*
+
+Должен быть один и тот же короткий sha у всех трёх файлов.
+
+C#-часть проверяется обычной сборкой из корня SosuBot:
+
+    dotnet build SosuBot.sln -c Release
+    dotnet test SosuBot.sln -c Release
+
+
+Шаг 4. Закоммитить
+------------------
+
+Сначала сабмодуль (этот репозиторий), потом указатель в SosuBot.
+В обоих репозиториях должен стоять core.ignorecase=false.
+
+В SosuBot.PerformanceCalculator:
+
+    git add Calculators/Rosu/Native/rosu-pp-native/Cargo.toml Calculators/Rosu/Native/rosu-pp-native/Cargo.lock Calculators/Rosu/runtimes
+    git commit -m "Update rosu-pp to Shoukox/rosu-pp@<короткий sha>"
+    git push origin main
+
+В корне SosuBot:
+
+    git add SosuBot.PerformanceCalculator
+    git commit -m "Update SosuBot.PerformanceCalculator (rosu-pp <короткий sha>)"
+    git push origin master
+
+После push в master GitHub запустит workflow "rosu-pp native artifacts" и
+основной dotnet.yml (там тоже есть cargo fmt / clippy / test --locked).
+Дождитесь, что оба зелёные.
+
+Не забудьте обновить раздел Versioning в rosu-pp-native/README.md (версия и
+коммит rosu-pp).

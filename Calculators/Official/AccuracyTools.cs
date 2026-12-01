@@ -141,7 +141,7 @@ public static class AccuracyTools
             double total = 6 * countGreat + 2 * countGood + countMeh;
             double max = 6 * (countGreat + countGood + countMeh + countMiss);
 
-            if (!mods.Any(m => m is OsuModClassic))
+            if (!HasNoSliderHeadAccuracy(mods))
             {
                 if (statistics.TryGetValue(HitResult.SliderTailHit, out var countSliderTailHit))
                 {
@@ -163,6 +163,13 @@ public static class AccuracyTools
 
             return total / max;
         }
+
+        /// <summary>
+        /// Classic without slider head accuracy scores like osu!stable: slider ticks and ends do not count towards
+        /// accuracy, so osu-tools generates no hit results for them.
+        /// </summary>
+        internal static bool HasNoSliderHeadAccuracy(Mod[] mods) =>
+            mods.OfType<OsuModClassic>().Any(mod => mod.NoSliderHeadAccuracy.Value);
     }
 
     public static class Taiko
@@ -190,8 +197,10 @@ public static class AccuracyTools
             }
             else
             {
-                // Let Great=2, Good=1, Miss=0. The total should be this.
-                var targetTotal = (int)Math.Round(accuracy * totalResultCount * 2);
+                // Let Great=2, Good=1, Miss=0. The total should be this. As in osu-tools, the accuracy is that of the
+                // notes that were not missed.
+                var relevantResultCount = totalResultCount - countMiss;
+                var targetTotal = (int)Math.Round(accuracy * relevantResultCount * 2);
 
                 countGreat = targetTotal - (totalResultCount - countMiss);
                 countGood = totalResultCount - countGreat - countMiss;
@@ -247,9 +256,10 @@ public static class AccuracyTools
             // Max value minus whatever misses are left. Negative if impossible missCount
             var countFruits = maxFruits - (countMiss - (maxDroplets - countDroplets));
 
-            // Either given or the max amount of hit objects with respect to accuracy minus the already calculated fruits and drops.
-            // Negative if accuracy not feasable with missCount.
-            var countTinyDroplets = countMeh ?? (int)Math.Round(accuracy * (maxCombo + maxTinyDroplets)) -
+            // Either given or the max amount of "hit" hit objects with respect to accuracy minus the already calculated
+            // fruits and drops. As in osu-tools, the accuracy is that of the objects that were not missed.
+            var relevantResultCount = maxCombo + maxTinyDroplets - countMiss;
+            var countTinyDroplets = countMeh ?? (int)Math.Round(accuracy * relevantResultCount) -
                 countFruits - countDroplets;
 
             // Whatever droplets are left

@@ -1,6 +1,6 @@
 use rosu_pp::{
     Beatmap, Difficulty, GameMods, Performance,
-    any::{DifficultyAttributes, ScoreState},
+    any::{DifficultyAttributes, ScoreState, hitresult_generator::OsuTools},
     model::mode::GameMode,
 };
 
@@ -59,6 +59,10 @@ pub(crate) fn calculate_inner(
     if has_exact_score_state(&request) {
         performance = performance.state(score_state(&request));
     } else {
+        // Hit results for an accuracy are generated the way osu-tools `simulate` generates them, which is what the
+        // official calculator in SosuBot does too.
+        performance = performance.hitresult_generator::<OsuTools>();
+
         if let Some(accuracy) = request.accuracy {
             performance = performance.accuracy(accuracy);
         }

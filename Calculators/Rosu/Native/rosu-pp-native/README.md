@@ -16,14 +16,14 @@ UTF-8 JSON request and receives one owned UTF-8 JSON envelope.
 ## Versioning
 
 - Native wrapper: `0.1.0`
-- `rosu-pp`: `4.0.1`
-- `rosu-pp` commit: `27a67242cad155a2767f5a25a423ca4ec3e3c274`
+- `rosu-pp`: `4.0.1` from the fork https://github.com/Shoukox/rosu-pp, branch
+  `pp-update` (synced with osu! 2026.1124.0 and osu-tools 8ce45b3)
+- `rosu-pp` commit: `92dd68f3489ddc7e350236b9d00b535b91fbf478`
 - Rust toolchain: `1.94.0`
 - C# target: `.NET 10` (`net10.0`)
 
-The API was checked against the local checkout at
-`/home/shoukko/Desktop/rosu-pp`, which is tag `v4.0.1` at the commit above.
-`Cargo.toml` uses the same exact Git commit instead of an absolute path so
+How to move to a newer commit is described in `ROSU-PP-UPDATE.txt` at the root of
+this repository. `Cargo.toml` uses the exact Git commit instead of a path so
 clean CI and Docker builds remain reproducible. For local rosu-pp development,
 the dependency can temporarily be changed to:
 
@@ -146,8 +146,8 @@ retaining loader exceptions as `InnerException`.
 
 Exactly one input form is accepted:
 
-1. `Accuracy` with optional combo and misses; rosu-pp generates a valid hit
-   distribution.
+1. `Accuracy` with optional combo and misses; rosu-pp generates the hit
+   distribution with its `OsuTools` generator, the way osu-tools `simulate` does.
 2. Complete mode-specific hit counts, misses, and combo where relevant.
 
 Supplying accuracy and exact counts together is rejected. Exact counts must add

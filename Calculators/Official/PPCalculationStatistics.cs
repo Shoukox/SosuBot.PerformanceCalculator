@@ -67,6 +67,8 @@ internal static class PPCalculationStatistics
     {
         ProvidedHitStatistics provided = ReadProvided(originalStatistics);
         int misses = originalStatistics?.GetValueOrDefault(HitResult.Miss, 0) ?? 0;
+        // Like osu-tools `simulate`: a lazer osu! play has its slider ticks and ends, missing none unless told so.
+        bool sliderAccuracy = !AccuracyTools.Osu.HasNoSliderHeadAccuracy(mods);
 
         return rulesetId switch
         {
@@ -77,8 +79,8 @@ internal static class PPCalculationStatistics
                 provided.Oks,
                 provided.Mehs,
                 misses,
-                provided.LargeTickMisses,
-                provided.SliderTailHits ?? counts.Sliders),
+                sliderAccuracy ? provided.LargeTickMisses ?? 0 : null,
+                sliderAccuracy ? provided.SliderTailHits ?? counts.Sliders : null),
             1 => AccuracyTools.Taiko.GenerateHitResults(
                 counts,
                 mods,

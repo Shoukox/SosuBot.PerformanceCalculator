@@ -5,6 +5,11 @@ namespace SosuBot.PerformanceCalculator;
 
 public static class OsuTypesHelper
 {
+    /// <summary>
+    /// The hit results the osu! API sends, as osu! keeps them. That includes <c>legacy_combo_increase</c>, the combo an
+    /// osu!stable beatmap gives beyond its judgements: without it the maximum combo of a stable score's beatmap comes
+    /// out too low.
+    /// </summary>
     public static Dictionary<HitResult, int> ToStatistics(this ScoreStatistics statistics)
     {
         var result = new Dictionary<HitResult, int>();
@@ -23,6 +28,7 @@ public static class OsuTypesHelper
         result.TryAdd(HitResult.IgnoreMiss, statistics.IgnoreMiss);
         result.TryAdd(HitResult.IgnoreHit, statistics.IgnoreHit);
         result.TryAdd(HitResult.SliderTailHit, statistics.SliderTailHit);
+        result.TryAdd(HitResult.LegacyComboIncrease, statistics.LegacyComboIncrease);
         return result;
     }
 }
