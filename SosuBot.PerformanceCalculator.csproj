@@ -31,6 +31,7 @@
 
     <ItemGroup>
 		<PackageReference Include="AutoMapper" Version="16.3.0" /> <!-- overrides vulnerable transitive 13.0.1 from ppy.osu.Game -->
+		<PackageReference Include="SixLabors.ImageSharp" Version="3.2.0" /> <!-- overrides vulnerable transitive 3.1.11 from ppy.osu.Game; same version as SosuBot.Graphics, needs the Six Labors license in Release -->
 		<PackageReference Include="OsuApi.Core" Version="0.1.0" />
 		<PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
